@@ -1,0 +1,9 @@
+models_cache/
+profiles/
+tmp/
+*.db
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env

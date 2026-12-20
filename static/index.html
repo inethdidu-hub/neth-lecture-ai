@@ -1,0 +1,2540 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NETH-LECTURE AI — Multi-User Lecture Transcriber & Study Studio</title>
+  <link rel="icon" type="image/png" href="/static/logo_icon.png" />
+  <style>
+    :root[data-theme="dark"] {
+      --bg: #070d19;
+      --surface: #0e182b;
+      --surface-2: #15233d;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5ff;
+      --muted: #93a6c4;
+      --cyan: #22d3ee;
+      --brand-orange: #f78c1e;
+      --brand-navy: #1d2654;
+      --blue: #3b82f6;
+      --gold: #f2c530;
+      --ok: #34d399;
+      --danger: #fb7185;
+      --shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
+    }
+    :root[data-theme="light"] {
+      --bg: #f3f7fb;
+      --surface: #ffffff;
+      --surface-2: #eef4fa;
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --cyan: #0891b2;
+      --brand-orange: #ea7c0e;
+      --brand-navy: #1d2654;
+      --blue: #2563eb;
+      --gold: #d97706;
+      --ok: #059669;
+      --danger: #e11d48;
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 30;
+      padding: 13px 24px;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo-wrap {
+      width: 44px; height: 44px; border-radius: 50%;
+      padding: 2px;
+      background: linear-gradient(135deg, #f78c1e, #ffb347, #1d2654);
+      box-shadow: 0 0 22px rgba(247, 140, 30, 0.36);
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .brand-logo-wrap img {
+      width: 100%; height: 100%; border-radius: 50%; display: block; object-fit: cover;
+    }
+    .brand h1 { font-size: 18px; font-weight: 850; letter-spacing: 0.6px; }
+    .brand h1 span { color: var(--brand-orange); }
+    .brand small { display: block; font-size: 11.5px; color: var(--muted); }
+
+    /* Cinematic Big-Logo Initialization Splash Screen */
+    #splash-screen {
+      position: fixed; inset: 0; z-index: 200;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 42%, #1d285c 0%, #0b132b 54%, #050914 100%);
+      color: #f8fafc;
+      overflow: hidden;
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #splash-screen.hide {
+      opacity: 0;
+      transform: scale(1.05);
+      pointer-events: none;
+    }
+    #splash-wave-bg {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; opacity: 0.55;
+    }
+    .splash-glow-orb {
+      position: absolute;
+      width: 560px; height: 560px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(247, 140, 30, 0.28) 0%, rgba(34, 211, 238, 0.08) 45%, transparent 72%);
+      filter: blur(24px);
+      animation: orbBreathe 3.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .splash-inner {
+      position: relative; z-index: 3;
+      width: 100%; max-width: 520px;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+    }
+    .splash-logo-stage {
+      position: relative;
+      display: grid; place-items: center;
+      margin-bottom: 28px;
+      animation: heroLogoImpact 0.95s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .splash-ring {
+      position: absolute;
+      width: min(88vw, 396px); height: min(71vw, 320px);
+      border-radius: 38px;
+      border: 2px solid rgba(247, 140, 30, 0.55);
+      animation: splashRipple 2.4s cubic-bezier(0.12, 0.7, 0.25, 1) infinite;
+      pointer-events: none;
+    }
+    .splash-ring.r2 { animation-delay: 0.8s; border-color: rgba(255, 195, 92, 0.42); }
+    .splash-ring.r3 { animation-delay: 1.6s; border-color: rgba(34, 211, 238, 0.35); }
+    .splash-logo-card {
+      position: relative; z-index: 2;
+      width: min(82vw, 360px); height: min(66vw, 290px);
+      border-radius: 32px; overflow: hidden;
+      border: 2.5px solid rgba(255, 194, 102, 0.78);
+      background: #f78c1e;
+      box-shadow:
+        0 28px 80px rgba(247, 140, 30, 0.44),
+        0 0 0 8px rgba(247, 140, 30, 0.14),
+        0 0 42px rgba(34, 211, 238, 0.18);
+    }
+    .splash-logo-card img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .splash-logo-card::after {
+      content: "";
+      position: absolute; inset: 0;
+      background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.45) 48%, transparent 72%);
+      transform: translateX(-140%);
+      animation: logoSheen 1.45s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
+      pointer-events: none;
+    }
+    .splash-tagline {
+      font-size: 13px; font-weight: 750; letter-spacing: 2.2px; text-transform: uppercase;
+      color: #e2e8f0; margin-bottom: 16px;
+      animation: splashFadeUp 0.65s ease 0.35s both;
+    }
+    .splash-tagline b { color: #ffb347; }
+
+    .splash-eq {
+      display: flex; align-items: flex-end; justify-content: center; gap: 5px;
+      height: 28px; margin-bottom: 18px;
+      animation: splashFadeUp 0.65s ease 0.45s both;
+    }
+    .splash-eq span {
+      width: 4.5px; border-radius: 99px;
+      background: linear-gradient(180deg, #22d3ee, #ffb347 45%, #f78c1e);
+      animation: eqBounce 0.95s ease-in-out infinite;
+    }
+    .splash-eq span:nth-child(1) { height: 9px; animation-delay: 0.00s; }
+    .splash-eq span:nth-child(2) { height: 16px; animation-delay: 0.10s; }
+    .splash-eq span:nth-child(3) { height: 24px; animation-delay: 0.20s; }
+    .splash-eq span:nth-child(4) { height: 18px; animation-delay: 0.30s; }
+    .splash-eq span:nth-child(5) { height: 28px; animation-delay: 0.40s; }
+    .splash-eq span:nth-child(6) { height: 20px; animation-delay: 0.50s; }
+    .splash-eq span:nth-child(7) { height: 26px; animation-delay: 0.60s; }
+    .splash-eq span:nth-child(8) { height: 15px; animation-delay: 0.70s; }
+    .splash-eq span:nth-child(9) { height: 10px; animation-delay: 0.80s; }
+
+    .splash-hud {
+      width: 100%; max-width: 460px;
+      background: rgba(11, 19, 43, 0.74);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 18px;
+      padding: 15px 18px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.38);
+      animation: splashFadeUp 0.65s ease 0.5s both;
+    }
+    .splash-status-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      font-size: 12.5px; font-weight: 650; color: #fde68a; margin-bottom: 10px;
+    }
+    .splash-pct { font-family: Consolas, monospace; color: #ffb347; font-weight: 800; }
+    .splash-progress-wrap {
+      width: 100%; height: 8px; border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      overflow: hidden; margin-bottom: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .splash-progress-bar {
+      width: 8%; height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #f78c1e, #ffb347, #22d3ee);
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 16px rgba(247, 140, 30, 0.75);
+    }
+    .splash-chips {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .splash-chip {
+      padding: 6px 8px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      font-size: 11px; font-weight: 700; color: #94a3b8;
+      transition: all 0.3s ease;
+    }
+    .splash-chip.active {
+      border-color: rgba(247, 140, 30, 0.65);
+      color: #fde68a;
+      background: rgba(247, 140, 30, 0.14);
+    }
+    .splash-chip.done {
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #34d399;
+      background: rgba(52, 211, 153, 0.12);
+    }
+
+    @keyframes heroLogoImpact {
+      0% { opacity: 0; transform: scale(0.52) translateY(26px); filter: blur(10px); }
+      68% { opacity: 1; transform: scale(1.04) translateY(-4px); filter: blur(0); }
+      100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+    }
+    @keyframes logoSheen {
+      0% { transform: translateX(-140%); }
+      100% { transform: translateX(160%); }
+    }
+    @keyframes splashFadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes orbBreathe {
+      0%, 100% { transform: scale(0.95); opacity: 0.75; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+    @keyframes splashRipple {
+      0% { transform: scale(0.95); opacity: 0.72; }
+      100% { transform: scale(1.32); opacity: 0; }
+    }
+    @keyframes eqBounce {
+      0%, 100% { transform: scaleY(0.38); opacity: 0.7; }
+      50% { transform: scaleY(1.12); opacity: 1; }
+    }
+
+    .hdr-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 12px; font-weight: 600; color: var(--muted);
+    }
+    .pill.active { border-color: rgba(52, 211, 153, 0.45); color: var(--ok); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+
+    .user-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 13px; border-radius: 999px;
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.38);
+      color: var(--text); font: inherit; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .user-btn:hover { background: rgba(34, 211, 238, 0.22); border-color: var(--cyan); }
+    .user-btn.guest {
+      background: rgba(242, 197, 48, 0.12);
+      border-color: rgba(242, 197, 48, 0.42);
+      color: var(--gold);
+    }
+
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); cursor: pointer; font-size: 16px; display: grid; place-items: center;
+    }
+    .icon-btn:hover { border-color: var(--cyan); }
+
+    .layout {
+      max-width: 1420px; margin: 0 auto; padding: 22px 20px 60px;
+      display: grid; grid-template-columns: 405px 1fr; gap: 22px; align-items: start;
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px; box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .card-title {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 14px; font-size: 15px; font-weight: 750; flex-wrap: wrap;
+    }
+    .card-title span.tag {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase;
+      padding: 3px 9px; border-radius: 999px;
+      background: rgba(34, 211, 238, 0.12); color: var(--cyan); border: 1px solid rgba(34, 211, 238, 0.3);
+    }
+    .card-title span.tag.gold {
+      background: rgba(242, 197, 48, 0.14); color: var(--gold); border-color: rgba(242, 197, 48, 0.35);
+    }
+    .card-title span.tag.ok {
+      background: rgba(52, 211, 153, 0.14); color: var(--ok); border-color: rgba(52, 211, 153, 0.35);
+    }
+
+    label.field-label {
+      display: block; font-size: 12px; font-weight: 600; color: var(--muted);
+      margin-bottom: 6px; margin-top: 12px;
+    }
+    input[type="text"], input[type="password"], select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); font: inherit; font-size: 13.5px; outline: none;
+    }
+    input[type="text"]:focus, input[type="password"]:focus, select:focus, textarea:focus { border-color: var(--cyan); }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+
+    .row { display: flex; gap: 10px; align-items: center; }
+    .row > * { flex: 1; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 10px 15px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text);
+      font: inherit; font-size: 13px; font-weight: 650; cursor: pointer;
+      transition: all 0.2s ease; text-decoration: none; white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--cyan); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; transform: none; }
+    .btn-primary {
+      width: 100%; border: none;
+      background: linear-gradient(135deg, #06b6d4, #2563eb); color: #fff;
+      padding: 12px 18px; font-size: 14px; font-weight: 750;
+      box-shadow: 0 10px 26px rgba(6, 182, 212, 0.26);
+    }
+    .btn-ok {
+      border: 1px solid rgba(52, 211, 153, 0.48);
+      background: rgba(52, 211, 153, 0.14); color: var(--ok);
+    }
+    .btn-ok:hover:not(:disabled) { background: var(--ok); color: #052015; }
+    .btn-gold {
+      border: 1px solid rgba(242, 197, 48, 0.45);
+      background: rgba(242, 197, 48, 0.14); color: var(--gold);
+    }
+    .btn-gold:hover:not(:disabled) { background: var(--gold); color: #091224; }
+    .btn-danger {
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      background: rgba(251, 113, 133, 0.15); color: var(--danger);
+    }
+    .btn-danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* Saved Lectures Library */
+    .saved-list {
+      margin-top: 10px;
+      max-height: 255px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 3px;
+    }
+    .saved-item {
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .saved-item:hover { border-color: rgba(34, 211, 238, 0.5); }
+    .saved-item.active {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.1);
+    }
+    .saved-item-top {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+    }
+    .saved-title {
+      font-size: 13.5px; font-weight: 750; color: var(--text); line-height: 1.35;
+      word-break: break-word;
+    }
+    .saved-course {
+      display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 800;
+      background: rgba(242, 197, 48, 0.15); color: var(--gold);
+      border: 1px solid rgba(242, 197, 48, 0.3);
+      vertical-align: middle;
+    }
+    .saved-meta {
+      font-size: 11px; color: var(--muted); margin-top: 4px;
+    }
+    .saved-preview {
+      font-size: 11.5px; color: var(--muted); margin-top: 4px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .saved-actions {
+      display: flex; gap: 5px; flex-shrink: 0;
+    }
+    .mini-icon {
+      width: 26px; height: 26px; border-radius: 7px;
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); cursor: pointer; font-size: 12px;
+      display: grid; place-items: center;
+    }
+    .mini-icon:hover { border-color: var(--cyan); color: var(--cyan); }
+    .mini-icon.del:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* Save / Rename Bar inside Transcript Card */
+    .save-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      padding: 12px; border-radius: 13px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .save-bar .title-input { flex: 2 1 220px; }
+    .save-bar .course-input { flex: 1 1 120px; max-width: 170px; }
+    .save-status {
+      font-size: 11.5px; color: var(--muted); width: 100%;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+
+    /* Live FFT Canvas */
+    .fft-box {
+      position: relative; width: 100%; height: 112px; margin-top: 12px;
+      border-radius: 12px; overflow: hidden;
+      background: #060b16; border: 1px solid rgba(34, 211, 238, 0.28);
+    }
+    .fft-box canvas { width: 100%; height: 100%; display: block; }
+    .fft-overlay {
+      position: absolute; top: 8px; left: 10px; right: 10px;
+      display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8;
+      pointer-events: none;
+    }
+
+    .dropzone {
+      margin-top: 12px; padding: 15px; border-radius: 12px; text-align: center;
+      border: 1.5px dashed rgba(34, 211, 238, 0.35); background: rgba(34, 211, 238, 0.04);
+      cursor: pointer; font-size: 13px; color: var(--muted); transition: all 0.2s;
+    }
+    .dropzone:hover { border-color: var(--cyan); background: rgba(34, 211, 238, 0.09); color: var(--text); }
+
+    .check-row {
+      display: flex; align-items: center; gap: 9px; margin-top: 10px;
+      font-size: 13px; color: var(--text); cursor: pointer;
+    }
+    .check-row input { width: 16px; height: 16px; accent-color: var(--cyan); }
+
+    /* Telemetry strip */
+    .metrics-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .metric {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 13px; padding: 13px 14px;
+    }
+    .metric small { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; }
+    .metric strong { display: block; font-size: 20px; font-weight: 800; color: var(--cyan); margin-top: 3px; }
+    .metric.ok strong { color: var(--ok); }
+    .metric.gold strong { color: var(--gold); }
+
+    .charts-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;
+    }
+    .viz-box {
+      background: #060b16; border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px;
+    }
+    .viz-head { display: flex; justify-content: space-between; font-size: 11.5px; color: #94a3b8; margin-bottom: 6px; }
+    .viz-box canvas { width: 100%; height: 96px; display: block; }
+
+    .players-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .player-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 14px;
+    }
+    .player-card.clean { border-color: rgba(52, 211, 153, 0.4); }
+    .player-card audio { width: 100%; margin-top: 8px; height: 36px; }
+
+    /* Transcript */
+    .transcript-toolbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .transcript-list {
+      max-height: 440px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+      padding-right: 4px;
+    }
+    .view-tabs {
+      display: inline-flex; gap: 4px; padding: 3px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .view-tab {
+      border: none; background: transparent; color: var(--muted);
+      padding: 6px 11px; border-radius: 8px; font: inherit; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .view-tab.active {
+      background: linear-gradient(135deg, #06b6d4, #2563eb); color: #fff;
+    }
+    .paragraph-sheet {
+      padding: 20px 22px; border-radius: 14px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 15px; line-height: 1.9; color: var(--text);
+    }
+    .paragraph-sheet p { margin: 0 0 14px; text-align: justify; }
+    .paragraph-sheet p:last-child { margin-bottom: 0; }
+    .para-sentence {
+      cursor: pointer; border-radius: 5px; padding: 1px 2px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .para-sentence:hover {
+      background: rgba(34, 211, 238, 0.16); color: var(--cyan);
+    }
+    .para-hint {
+      margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border);
+      font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+    .edit-textarea {
+      min-height: 290px;
+      line-height: 1.85;
+      font-size: 14.5px;
+      resize: vertical;
+      padding: 16px 18px;
+    }
+    .seg-item {
+      display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: start;
+      padding: 11px 13px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      transition: border-color 0.18s;
+    }
+    .seg-item:hover { border-color: rgba(34, 211, 238, 0.45); }
+    .seg-item.filtered-out { opacity: 0.42; border-style: dashed; }
+    .ts-btn {
+      padding: 4px 8px; border-radius: 7px; border: 1px solid rgba(34, 211, 238, 0.35);
+      background: rgba(34, 211, 238, 0.1); color: var(--cyan);
+      font-family: Consolas, monospace; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .ts-btn:hover { background: var(--cyan); color: #071120; }
+    .seg-text { font-size: 14px; line-height: 1.6; }
+    .seg-right { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+    .sim-badge {
+      font-size: 11px; font-weight: 750; padding: 2px 8px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .sim-badge.sir { background: rgba(52, 211, 153, 0.14); color: var(--ok); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .sim-badge.other { background: rgba(251, 113, 133, 0.14); color: var(--danger); border: 1px solid rgba(251, 113, 133, 0.35); }
+    .lock-seg-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      font-size: 11px; padding: 3px 7px; border-radius: 6px; cursor: pointer;
+    }
+    .lock-seg-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+    .study-actions {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+    }
+    .ai-output {
+      margin-top: 12px; padding: 16px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      white-space: pre-wrap; font-size: 14px; line-height: 1.7;
+      min-height: 90px; max-height: 360px; overflow-y: auto;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 80;
+      background: rgba(3, 7, 18, 0.72);
+      backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 440px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 22px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
+    }
+    .modal-head h2 { font-size: 17px; font-weight: 800; }
+    .modal-close {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      width: 32px; height: 32px; border-radius: 9px; cursor: pointer; font-size: 15px;
+    }
+    .modal-close:hover { border-color: var(--cyan); color: var(--text); }
+    .auth-banner {
+      padding: 10px 12px; border-radius: 11px; margin-bottom: 14px;
+      background: rgba(34, 211, 238, 0.09); border: 1px solid rgba(34, 211, 238, 0.28);
+      font-size: 12.5px; color: var(--muted);
+    }
+    .auth-err {
+      margin-top: 10px; padding: 9px 12px; border-radius: 9px;
+      background: rgba(251, 113, 133, 0.14); border: 1px solid rgba(251, 113, 133, 0.4);
+      color: var(--danger); font-size: 12.5px; display: none;
+    }
+    .profile-summary {
+      padding: 14px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .profile-summary strong { font-size: 16px; display: block; }
+    .profile-summary small { color: var(--muted); font-size: 12.5px; }
+
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 95;
+      padding: 12px 18px; border-radius: 12px;
+      background: #0f172a; border: 1px solid var(--cyan); color: #fff;
+      font-size: 13.5px; font-weight: 600; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      display: none;
+    }
+    .toast.show { display: block; }
+
+    .empty-state {
+      text-align: center; padding: 36px 18px; color: var(--muted); font-size: 13.5px;
+    }
+    .empty-state strong { display: block; color: var(--text); font-size: 15.5px; margin-bottom: 6px; }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .charts-row, .players-row { grid-template-columns: 1fr; }
+      .save-bar .course-input { max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- CINEMATIC BIG-LOGO INITIALIZATION SPLASH SCREEN -->
+  <div id="splash-screen" role="status" aria-live="polite">
+    <canvas id="splash-wave-bg"></canvas>
+    <div class="splash-glow-orb" aria-hidden="true"></div>
+    <div class="splash-inner">
+      <div class="splash-logo-stage">
+        <div class="splash-ring"></div>
+        <div class="splash-ring r2"></div>
+        <div class="splash-ring r3"></div>
+        <div class="splash-logo-card">
+          <img src="/static/logo_full.png" alt="NETH-LECTURE Logo" />
+        </div>
+      </div>
+
+      <div class="splash-tagline"><b>ENTC REAL-TIME DSP</b> · NEURAL VOICEPRINT STUDIO</div>
+
+      <div class="splash-eq" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+
+      <div class="splash-hud">
+        <div class="splash-status-row">
+          <span id="splash-live-msg">🔐 Initializing Multi-User SQLite Vault...</span>
+          <span class="splash-pct" id="splash-pct">15%</span>
+        </div>
+        <div class="splash-progress-wrap">
+          <div class="splash-progress-bar" id="splash-bar"></div>
+        </div>
+        <div class="splash-chips">
+          <div class="splash-chip active" id="init-step-1">⏳ SQLite Vault</div>
+          <div class="splash-chip" id="init-step-2">○ ResNet34-LM</div>
+          <div class="splash-chip" id="init-step-3">○ Whisper GPU</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <div class="brand">
+      <div class="brand-logo-wrap">
+        <img src="/static/logo_icon.png" alt="NETH-LECTURE" />
+      </div>
+      <div>
+        <h1>NETH-<span>LECTURE</span></h1>
+        <small>Multi-User DSP Noise Filter · Sir Voiceprint Lock · Saved Lectures Studio</small>
+      </div>
+    </div>
+
+    <div class="hdr-right">
+      <span class="pill" id="gpu-pill"><span class="dot"></span> <span id="gpu-text">Connecting...</span></span>
+      <span class="pill" id="sir-pill">🎯 Sir Lock: Off</span>
+      <button class="user-btn guest" id="account-btn" title="Account, Sign In & Multi-User Workspace">👤 Loading...</button>
+      <button class="icon-btn" id="theme-btn" title="Toggle Dark / Light Mode">☀️</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- LEFT COLUMN: SAVED LIBRARY, VOICE LOCK & CAPTURE -->
+    <div>
+      <!-- PANEL 0: MY SAVED LECTURES LIBRARY -->
+      <section class="card">
+        <div class="card-title">
+          <span>📚 My Saved Lectures</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="tag ok" id="saved-count-tag">0 saved</span>
+            <button class="btn btn-sm" id="new-lecture-btn" title="Start a fresh blank lecture">➕ New</button>
+          </div>
+        </div>
+
+        <input type="text" id="saved-search" placeholder="🔍 Search saved lectures by title, course or text..." />
+
+        <div class="saved-list" id="saved-list">
+          <div class="empty-state" style="padding:18px 10px;">
+            <strong>No saved lectures yet</strong>
+            Record or upload a lecture, give it a custom name, and click <b>💾 Save Lecture</b>!
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 1: LOCK SIR'S VOICE (ISOLATED PER USER) -->
+      <section class="card">
+        <div class="card-title">
+          <span>🎯 Lock Sir’s Voice (Neural ResNet34)</span>
+          <span class="tag gold">WESPEAKER 256-D</span>
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">
+          Powered by <b>WeSpeaker VoxCeleb ResNet34-LM</b> (99.28% accuracy). Each user has private isolated Lecturer Voiceprints — simultaneous users never collide!
+        </p>
+
+        <label class="field-label">Lecturer Name</label>
+        <input type="text" id="sir-name" value="Dr. Perera (ENTC)" placeholder="e.g. Prof. Silva - Signals" />
+
+        <div class="row" style="margin-top:10px;">
+          <button class="btn btn-gold" id="enroll-rec-btn">🎙️ Record 5s Sample</button>
+          <button class="btn" id="enroll-upload-btn">📁 Upload Sample</button>
+          <input type="file" id="enroll-file" accept="audio/*" hidden />
+        </div>
+
+        <label class="field-label">Active Lecturer Profile</label>
+        <div class="row">
+          <select id="profile-select">
+            <option value="">All Speakers (No Voice Filter)</option>
+          </select>
+          <button class="btn btn-danger btn-sm" id="delete-profile-btn" style="flex:0 0 auto;" title="Delete selected profile">🗑️</button>
+        </div>
+
+        <label class="field-label between">
+          <span>Sir Voice Match Threshold (Recommended: 45%)</span>
+          <strong id="thresh-lbl" style="color:var(--gold);">45%</strong>
+        </label>
+        <input type="range" id="sir-thresh" min="0.25" max="0.75" step="0.01" value="0.45" />
+      </section>
+
+      <!-- PANEL 2: LECTURE CAPTURE & DSP -->
+      <section class="card">
+        <div class="card-title">
+          <span>📡 Capture &amp; ENTC DSP Filter</span>
+          <span class="tag">RTX 2050</span>
+        </div>
+
+        <div class="row">
+          <button class="btn btn-gold" id="mic-rec-btn">🔴 Start Live Lecture (Real-Time)</button>
+          <span id="rec-timer" style="flex:0 0 auto;font-family:Consolas,monospace;font-weight:700;color:var(--cyan);">00:00</span>
+        </div>
+        <div id="live-stream-status" style="font-size:11.5px;color:var(--ok);margin-top:6px;min-height:16px;">
+          ⚡ Live Mode: Pause-aware chunking + Anti-aliased 48k→16k DSP + 128-Mel distil-large-v3!
+        </div>
+
+        <div class="fft-box">
+          <canvas id="live-fft" width="360" height="112"></canvas>
+          <div class="fft-overlay">
+            <span>LIVE FFT SPECTRUM (0 – 8 kHz)</span>
+            <span id="fft-state">Mic Idle</span>
+          </div>
+        </div>
+
+        <div class="dropzone" id="dropzone">
+          <strong id="file-label" style="color:var(--text);">📂 Click or Drop Lecture Audio (.wav, .mp3, .m4a, .webm)</strong>
+          <div style="font-size:11.5px;margin-top:4px;">Or use the Live Mic recorder above!</div>
+          <input type="file" id="lecture-file" accept="audio/*" hidden />
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" id="opt-notch" checked />
+          <span>50 Hz AC Mains Notch Filter (50 / 100 / 150 Hz)</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="opt-bandpass" checked />
+          <span>85 Hz – 7.6 kHz Speech Bandpass (Fan / Rumble Cut)</span>
+        </label>
+
+        <label class="field-label between">
+          <span>Adaptive Wiener Denoise (0.3× Consonant-Safe)</span>
+          <strong id="denoise-lbl" style="color:var(--cyan);">0.3×</strong>
+        </label>
+        <input type="range" id="opt-denoise" min="0" max="2.0" step="0.1" value="0.3" />
+
+        <label class="field-label">Whisper Model (English Campus Lectures)</label>
+        <select id="opt-model">
+          <option value="distil-large-v3" selected>distil-large-v3 — Ultra Sharp 128-Mel (756M · Best Accuracy!)</option>
+          <option value="small.en">small.en — Fast &amp; Accurate (244M)</option>
+          <option value="base.en">base.en — Ultra Fast (74M)</option>
+          <option value="tiny.en">tiny.en — Instant Test (39M)</option>
+        </select>
+
+        <label class="field-label">Subject / Technical Keywords (Optional)</label>
+        <input type="text" id="opt-keywords" placeholder="e.g. Fourier, Op-Amp, Nyquist, MOSFET, Bode Plot" />
+
+        <button class="btn btn-primary" id="process-btn" style="margin-top:16px;" disabled>
+          ⚡ Clean Noise &amp; Transcribe Lecture
+        </button>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: DSP ANALYTICS, TRANSCRIPT & STUDY HUB -->
+    <div>
+      <!-- DSP METRICS + WAVEFORM/SPECTRUM + AUDIO PLAYERS -->
+      <section class="card">
+        <div class="card-title">
+          <span>📊 ENTC Signal Processing Analytics (Before vs After)</span>
+          <a class="btn btn-sm" id="dl-clean-wav" style="display:none;" download>⬇ Clean .WAV</a>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric"><small>Duration</small><strong id="m-dur">--</strong></div>
+          <div class="metric"><small>Input SNR</small><strong id="m-snr-in">--</strong></div>
+          <div class="metric ok"><small>Cleaned SNR</small><strong id="m-snr-out">--</strong></div>
+          <div class="metric gold"><small>SNR Gain</small><strong id="m-snr-gain">--</strong></div>
+          <div class="metric"><small>DSP + Whisper</small><strong id="m-time">--</strong></div>
+        </div>
+
+        <div class="charts-row">
+          <div class="viz-box">
+            <div class="viz-head">
+              <span>WAVEFORM AMPLITUDE</span>
+              <span><span style="color:#fb7185;">■ Noisy</span> &nbsp;<span style="color:#22d3ee;">■ Cleaned</span></span>
+            </div>
+            <canvas id="wave-canvas" width="440" height="96"></canvas>
+          </div>
+          <div class="viz-box">
+            <div class="viz-head">
+              <span>AVG FFT SPECTRUM (0 – 8 kHz)</span>
+              <span><span style="color:#fb7185;">■ Before</span> &nbsp;<span style="color:#34d399;">■ After</span></span>
+            </div>
+            <canvas id="spec-canvas" width="440" height="96"></canvas>
+          </div>
+        </div>
+
+        <div class="players-row">
+          <div class="player-card">
+            <div class="between"><strong style="font-size:13px;">🔊 Original Noisy Recording</strong><small style="color:var(--muted);">Raw Input</small></div>
+            <audio id="audio-raw" controls></audio>
+          </div>
+          <div class="player-card clean">
+            <div class="between"><strong style="font-size:13px;color:var(--ok);">✨ DSP Cleaned Voice</strong><small style="color:var(--ok);">Noise Filtered</small></div>
+            <audio id="audio-clean" controls></audio>
+          </div>
+        </div>
+      </section>
+
+      <!-- INTERACTIVE TRANSCRIPT + RENAME & SAVE BAR -->
+      <section class="card">
+        <div class="card-title">
+          <span>📝 Lecture Transcript</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="view-tabs" role="tablist">
+              <button type="button" class="view-tab active" id="tab-paragraph">📖 Paragraph</button>
+              <button type="button" class="view-tab" id="tab-edit">✏️ Edit Text</button>
+              <button type="button" class="view-tab" id="tab-timestamps">🕒 Timestamped</button>
+            </div>
+            <span class="tag" id="seg-count-tag">0 segments</span>
+          </div>
+        </div>
+
+        <!-- Custom Rename & Save Bar -->
+        <div class="save-bar">
+          <input type="text" id="lecture-title" class="title-input" placeholder="✏️ Custom Lecture Name (e.g. EN2040 - Laplace Transform Lec 04)" />
+          <input type="text" id="lecture-course" class="course-input" placeholder="Course (e.g. EN2040)" />
+          <button class="btn btn-gold" id="polish-btn" disabled title="Use Offline RTX 2050 1.5B AI to fix speech-to-text typos, grammar & punctuation">✨ Fix Typos (AI)</button>
+          <button class="btn btn-ok" id="save-lecture-btn" disabled>💾 Save Lecture</button>
+          <div class="save-status">
+            <span id="save-status-text">Unsaved workspace — transcribe or edit text, name it, and click Save Lecture.</span>
+            <span id="edited-badge" style="color:var(--gold);display:none;">✏️ Polished / Edited Text Active</span>
+          </div>
+        </div>
+
+        <div class="transcript-toolbar">
+          <input type="text" id="search-input" placeholder="🔍 Search keywords in lecture..." style="max-width:290px;" />
+          <label class="check-row" style="margin-top:0;">
+            <input type="checkbox" id="only-sir-toggle" checked />
+            <span>Show Only Sir’s Voice (Hide Side Chatter)</span>
+          </label>
+        </div>
+
+        <div class="transcript-list" id="transcript-list">
+          <div class="empty-state">
+            <strong>Ready to Clean &amp; Transcribe Your Lecture</strong>
+            Record from your mic, drop a lecture audio file, or open one of your <b>📚 Saved Lectures</b> on the left.
+          </div>
+        </div>
+      </section>
+
+      <!-- STUDENT STUDY COPILOT & 1-CLICK CHATGPT EXPORT -->
+      <section class="card">
+        <div class="card-title">
+          <span>🎓 Student Study Copilot &amp; 1-Click Export</span>
+          <span class="tag gold">STUDY READY</span>
+        </div>
+
+        <div class="study-actions">
+          <button class="btn btn-gold" id="copy-chatgpt-btn" disabled>📋 Copy Study Prompt for ChatGPT / Gemini</button>
+          <button class="btn" id="copy-text-btn" disabled>📄 Copy Clean Transcript</button>
+          <button class="btn" id="export-txt-btn" disabled>⬇ Export .TXT</button>
+          <button class="btn" id="export-md-btn" disabled>⬇ Export .MD</button>
+          <button class="btn" id="offline-notes-btn" disabled>🤖 Offline Notes</button>
+          <button class="btn" id="offline-quiz-btn" disabled>❓ 5 Exam Questions</button>
+        </div>
+
+        <div class="row">
+          <input type="text" id="ask-input" placeholder="Ask offline AI about this lecture (e.g. Explain the main formula Sir derived)..." />
+          <button class="btn" id="ask-btn" style="flex:0 0 auto;" disabled>Ask AI ↗</button>
+        </div>
+
+        <div class="ai-output" id="ai-output">
+Your generated study notes, exam revision questions, or lecture Q&A will appear here.
+Tip: Save your lecture with a custom name — any generated study notes are saved automatically alongside your transcript!
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ACCOUNT / SIGN IN MODAL -->
+  <div class="modal-backdrop" id="auth-modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="auth-modal-title">👤 Student Account</h2>
+        <button class="modal-close" id="auth-modal-close">✕</button>
+      </div>
+
+      <!-- Signed-in profile view -->
+      <div id="auth-profile-view" style="display:none;">
+        <div class="profile-summary">
+          <strong id="prof-display-name">Student</strong>
+          <small id="prof-meta">@username</small>
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">
+          Your saved lectures and lecturer voiceprints are 100% private to this account in SQLite. Other students signing in get their own completely separate workspace.
+        </p>
+        <div class="row">
+          <button class="btn" id="switch-account-btn">🔄 Switch Account</button>
+          <button class="btn btn-danger" id="logout-btn">🚪 Sign Out</button>
+        </div>
+      </div>
+
+      <!-- Login / Register form view -->
+      <div id="auth-form-view">
+        <div class="auth-banner" id="guest-banner">
+          ⚡ You’re currently using an isolated <b>Guest Workspace</b>. Create a free account or sign in to keep your saved lectures &amp; voiceprints permanently across sessions!
+        </div>
+
+        <div class="view-tabs" style="width:100%;margin-bottom:12px;">
+          <button type="button" class="view-tab active" id="auth-tab-login" style="flex:1;">Sign In</button>
+          <button type="button" class="view-tab" id="auth-tab-register" style="flex:1;">Create Account</button>
+        </div>
+
+        <form id="auth-form">
+          <div id="reg-display-wrap" style="display:none;">
+            <label class="field-label" style="margin-top:4px;">Your Name (Display Name)</label>
+            <input type="text" id="auth-display-name" placeholder="e.g. Ineth Didulanga" />
+          </div>
+
+          <label class="field-label">Username</label>
+          <input type="text" id="auth-username" placeholder="e.g. ineth" autocomplete="username" required />
+
+          <label class="field-label">Password</label>
+          <input type="password" id="auth-password" placeholder="At least 4 characters" autocomplete="current-password" required />
+
+          <div class="auth-err" id="auth-err"></div>
+
+          <button type="submit" class="btn btn-primary" id="auth-submit-btn" style="margin-top:16px;">
+            Sign In to My Workspace
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- RENAME SAVED LECTURE MODAL -->
+  <div class="modal-backdrop" id="rename-modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>✏️ Rename Saved Lecture</h2>
+        <button class="modal-close" id="rename-modal-close">✕</button>
+      </div>
+      <form id="rename-form">
+        <label class="field-label" style="margin-top:0;">Lecture Title</label>
+        <input type="text" id="rename-title-input" placeholder="e.g. EN2040 - Fourier Series Lecture 03" required />
+
+        <label class="field-label">Course Code / Tag (Optional)</label>
+        <input type="text" id="rename-course-input" placeholder="e.g. EN2040" />
+
+        <div class="row" style="margin-top:16px;">
+          <button type="button" class="btn" id="rename-cancel-btn">Cancel</button>
+          <button type="submit" class="btn btn-ok">💾 Save New Name</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // -------------------- MULTI-USER AUTH STATE --------------------
+    let authToken = localStorage.getItem('neth_lec_token') || '';
+    let currentUser = null;
+    let userProfiles = [];
+    let savedLectures = [];
+    let authMode = 'login'; // 'login' | 'register'
+
+    // -------------------- LECTURE WORKSPACE STATE --------------------
+    let selectedBlob = null;
+    let selectedFilename = 'recording.webm';
+    let currentJobId = null;
+    let currentLectureId = null;
+    let allSegments = [];
+    let customEditedText = null; // non-null if user manually edited text in Edit Text tab
+    let currentNotesText = '';
+    let lastAnalytics = { duration_sec: 0, snr_before_db: 0, snr_after_db: 0, snr_gain_db: 0 };
+    let renameTargetId = null;
+
+    let isRecording = false;
+    let recStream = null;
+    let recTimerInt = null;
+    let recSeconds = 0;
+    let audioCtx = null;
+    let analyser = null;
+    let scriptNode = null;
+    let fftAnim = null;
+
+    // Live Pause-Aware PCM streaming (slices cleanly on natural pauses between 7s and 14s so words are NEVER cut in half!)
+    const MIN_CHUNK_SEC = 7.0;
+    const MAX_CHUNK_SEC = 14.0;
+    const PAUSE_RMS_THRESH = 0.016;
+    let transcriptViewMode = 'paragraph'; // 'paragraph' | 'edit' | 'timestamps'
+    let liveSessionId = null;
+    let liveOffsetSec = 0;
+    let liveChunkCount = 0;
+    let pcmChunks = [];
+    let pcmSamplesCount = 0;
+    let consecutiveQuietFrames = 0;
+    let inputSampleRate = 48000;
+    let streamQueue = Promise.resolve();
+
+    const $ = (id) => document.getElementById(id);
+
+    function toast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._tm);
+      t._tm = setTimeout(() => t.classList.remove('show'), 3400);
+    }
+
+    function authFetch(url, opts = {}) {
+      const headers = new Headers(opts.headers || {});
+      if (authToken) headers.set('Authorization', `Bearer ${authToken}`);
+      return fetch(url, { ...opts, headers });
+    }
+
+    function sanitizeFilename(name) {
+      const clean = (name || 'neth_lecture')
+        .trim()
+        .replace(/[^a-zA-Z0-9_\- ]+/g, '')
+        .replace(/\s+/g, '_')
+        .slice(0, 64);
+      return clean || 'neth_lecture';
+    }
+
+    function formatDateShort(ts) {
+      if (!ts) return '';
+      const d = new Date(ts * 1000);
+      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) +
+        ' · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // -------------------- THEME TOGGLE --------------------
+    const savedTheme = localStorage.getItem('neth_lec_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    $('theme-btn').textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+    $('theme-btn').addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('neth_lec_theme', next);
+      $('theme-btn').textContent = next === 'dark' ? '☀️' : '🌙';
+    });
+
+    // -------------------- BOOTSTRAP MULTI-USER AUTH + CINEMATIC SPLASH INIT --------------------
+    let splashWaveAnim = null;
+
+    function startSplashWaveCanvas() {
+      const c = $('splash-wave-bg');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const resize = () => { c.width = window.innerWidth; c.height = window.innerHeight; };
+      resize();
+      let phase = 0;
+
+      function frame() {
+        splashWaveAnim = requestAnimationFrame(frame);
+        ctx.clearRect(0, 0, c.width, c.height);
+        const midY = c.height * 0.5;
+        const waves = [
+          { amp: 34, freq: 0.0045, speed: 0.028, color: 'rgba(247, 140, 30, 0.34)', lw: 2.2 },
+          { amp: 24, freq: 0.0072, speed: -0.022, color: 'rgba(34, 211, 238, 0.25)', lw: 1.8 },
+          { amp: 46, freq: 0.0028, speed: 0.016, color: 'rgba(255, 194, 102, 0.18)', lw: 1.5 },
+        ];
+        phase += 1;
+        for (const w of waves) {
+          ctx.beginPath();
+          for (let x = 0; x <= c.width; x += 6) {
+            const env = Math.sin((x / c.width) * Math.PI);
+            const y = midY + Math.sin(x * w.freq + phase * w.speed) * w.amp * env;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = w.color;
+          ctx.lineWidth = w.lw;
+          ctx.stroke();
+        }
+      }
+      frame();
+    }
+
+    function setSplashState(stepNum, state, chipLabel, liveMsg, pct) {
+      const el = $(`init-step-${stepNum}`);
+      if (el) {
+        el.className = 'splash-chip ' + state;
+        el.textContent = chipLabel;
+      }
+      if (liveMsg && $('splash-live-msg')) $('splash-live-msg').textContent = liveMsg;
+      if (pct != null) {
+        if ($('splash-bar')) $('splash-bar').style.width = pct + '%';
+        if ($('splash-pct')) $('splash-pct').textContent = pct + '%';
+      }
+    }
+
+    function hideSplashScreen() {
+      const sp = $('splash-screen');
+      if (!sp) return;
+      sp.classList.add('hide');
+      setTimeout(() => {
+        if (splashWaveAnim) cancelAnimationFrame(splashWaveAnim);
+        sp.style.display = 'none';
+      }, 680);
+    }
+
+    async function bootstrapAuth(isInitialBoot = false) {
+      const bootStart = performance.now();
+      if (isInitialBoot) {
+        startSplashWaveCanvas();
+        setSplashState(1, 'active', '⏳ SQLite Vault', '🔐 Unlocking Multi-User SQLite Vault...', 18);
+      }
+
+      let authed = false;
+      if (authToken) {
+        try {
+          const res = await authFetch('/api/auth/me');
+          if (res.ok) {
+            const data = await res.json();
+            applyAuthState(data.user, data.profiles || [], data.lectures || []);
+            authed = true;
+          }
+        } catch {}
+      }
+      if (!authed) {
+        try {
+          const res = await fetch('/api/auth/guest', { method: 'POST' });
+          const data = await res.json();
+          if (res.ok && data.token) {
+            authToken = data.token;
+            localStorage.setItem('neth_lec_token', authToken);
+            applyAuthState(data.user, [], []);
+          }
+        } catch {
+          $('account-btn').textContent = '⚠️ Offline';
+        }
+      }
+
+      if (isInitialBoot) {
+        const who = currentUser ? (currentUser.is_guest ? 'Guest Workspace' : currentUser.display_name) : 'Offline';
+        setSplashState(1, 'done', '✓ SQLite Vault', `✅ Connected to ${who}`, 46);
+        await new Promise((r) => setTimeout(r, 420));
+        setSplashState(2, 'active', '⏳ ResNet34-LM', '🎯 Calibrating ENTC DSP & WeSpeaker 256-D...', 68);
+      }
+
+      const statusData = await refreshStatus();
+
+      if (isInitialBoot) {
+        await new Promise((r) => setTimeout(r, 420));
+        const spkOk = statusData && statusData.speaker_engine && statusData.speaker_engine.loaded;
+        setSplashState(
+          2,
+          'done',
+          spkOk ? '✓ ResNet34-LM' : '✓ ENTC DSP',
+          '⚡ Igniting Whisper CUDA Engine...',
+          86
+        );
+        setSplashState(3, 'active', '⏳ Whisper GPU', '⚡ Igniting Whisper CUDA Engine...', 90);
+        await new Promise((r) => setTimeout(r, 460));
+
+        const wInfo = statusData && statusData.whisper
+          ? `${statusData.whisper.active_model} · ${statusData.whisper.device}`
+          : 'Ready';
+        setSplashState(3, 'done', '✓ RTX 2050 GPU', `✨ Ready — Launching NETH-LECTURE (${wInfo})`, 100);
+
+        // Give the big hero logo & 100% completion state a crisp cinematic finish (~2.35s total)
+        const elapsed = performance.now() - bootStart;
+        const remain = Math.max(520, 2350 - elapsed);
+        setTimeout(hideSplashScreen, remain);
+      }
+    }
+
+    function applyAuthState(user, profiles, lectures) {
+      currentUser = user;
+      const btn = $('account-btn');
+      if (user.is_guest) {
+        btn.classList.add('guest');
+        btn.textContent = `👤 Guest · Sign In`;
+      } else {
+        btn.classList.remove('guest');
+        btn.textContent = `👤 ${user.display_name}`;
+      }
+      updateProfileUI(profiles, null);
+      savedLectures = lectures;
+      renderSavedLectures();
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await authFetch('/api/status');
+        const data = await res.json();
+        $('gpu-text').textContent = `Whisper: ${data.whisper.active_model} · ${data.whisper.device}`;
+        if (data.profiles) updateProfileUI(data.profiles, $('profile-select').value);
+        return data;
+      } catch {
+        $('gpu-text').textContent = 'Server offline';
+        return null;
+      }
+    }
+
+    // -------------------- ACCOUNT MODAL --------------------
+    function openAuthModal(forceForm = false) {
+      $('auth-err').style.display = 'none';
+      const isSignedIn = currentUser && !currentUser.is_guest && !forceForm;
+      $('auth-profile-view').style.display = isSignedIn ? 'block' : 'none';
+      $('auth-form-view').style.display = isSignedIn ? 'none' : 'block';
+      $('guest-banner').style.display = (currentUser && currentUser.is_guest) ? 'block' : 'none';
+
+      if (isSignedIn) {
+        $('auth-modal-title').textContent = '👤 My Student Account';
+        $('prof-display-name').textContent = currentUser.display_name;
+        $('prof-meta').textContent = `@${currentUser.username} · ${savedLectures.length} saved lectures · ${userProfiles.length} voiceprints`;
+      } else {
+        $('auth-modal-title').textContent = authMode === 'login' ? '🔐 Sign In' : '✨ Create Student Account';
+      }
+      $('auth-modal').classList.add('open');
+    }
+
+    function closeAuthModal() {
+      $('auth-modal').classList.remove('open');
+    }
+
+    function setAuthTab(mode) {
+      authMode = mode;
+      $('auth-tab-login').classList.toggle('active', mode === 'login');
+      $('auth-tab-register').classList.toggle('active', mode === 'register');
+      $('reg-display-wrap').style.display = mode === 'register' ? 'block' : 'none';
+      $('auth-submit-btn').textContent = mode === 'login' ? 'Sign In to My Workspace' : 'Create Free Account';
+      $('auth-modal-title').textContent = mode === 'login' ? '🔐 Sign In' : '✨ Create Student Account';
+      $('auth-err').style.display = 'none';
+    }
+
+    $('account-btn').addEventListener('click', () => openAuthModal(false));
+    $('auth-modal-close').addEventListener('click', closeAuthModal);
+    $('auth-modal').addEventListener('click', (e) => { if (e.target === $('auth-modal')) closeAuthModal(); });
+    $('auth-tab-login').addEventListener('click', () => setAuthTab('login'));
+    $('auth-tab-register').addEventListener('click', () => setAuthTab('register'));
+    $('switch-account-btn').addEventListener('click', () => openAuthModal(true));
+
+    $('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = $('auth-err');
+      errBox.style.display = 'none';
+      const username = $('auth-username').value.trim();
+      const password = $('auth-password').value;
+      const display_name = $('auth-display-name').value.trim();
+      const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+      const payload = authMode === 'register' ? { username, password, display_name } : { username, password };
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Authentication failed');
+
+        authToken = data.token;
+        localStorage.setItem('neth_lec_token', authToken);
+        $('auth-password').value = '';
+        closeAuthModal();
+        resetWorkspace(false);
+
+        const meRes = await authFetch('/api/auth/me');
+        const me = await meRes.json();
+        applyAuthState(me.user, me.profiles || [], me.lectures || []);
+        toast(`👋 Welcome, ${me.user.display_name}! Loaded your private workspace.`);
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = 'block';
+      }
+    });
+
+    $('logout-btn').addEventListener('click', async () => {
+      try { await authFetch('/api/auth/logout', { method: 'POST' }); } catch {}
+      authToken = '';
+      localStorage.removeItem('neth_lec_token');
+      closeAuthModal();
+      resetWorkspace(false);
+      await bootstrapAuth();
+      toast('Signed out — switched to a fresh Guest workspace.');
+    });
+
+    // -------------------- SAVED LECTURES LIBRARY & RENAME --------------------
+    function renderSavedLectures() {
+      const box = $('saved-list');
+      $('saved-count-tag').textContent = `${savedLectures.length} saved`;
+      if (!savedLectures.length) {
+        box.innerHTML = `<div class="empty-state" style="padding:18px 10px;">
+          <strong>No saved lectures yet</strong>
+          Record or upload a lecture, give it a custom name, and click <b>💾 Save Lecture</b>!
+        </div>`;
+        return;
+      }
+
+      box.innerHTML = '';
+      for (const lec of savedLectures) {
+        const item = document.createElement('div');
+        item.className = 'saved-item' + (lec.id === currentLectureId ? ' active' : '');
+        item.onclick = () => openSavedLecture(lec.id);
+
+        const top = document.createElement('div');
+        top.className = 'saved-item-top';
+
+        const titleWrap = document.createElement('div');
+        const tSpan = document.createElement('span');
+        tSpan.className = 'saved-title';
+        tSpan.textContent = lec.title;
+        titleWrap.appendChild(tSpan);
+        if (lec.course) {
+          const cBadge = document.createElement('span');
+          cBadge.className = 'saved-course';
+          cBadge.textContent = lec.course;
+          titleWrap.appendChild(cBadge);
+        }
+
+        const acts = document.createElement('div');
+        acts.className = 'saved-actions';
+
+        const renBtn = document.createElement('button');
+        renBtn.className = 'mini-icon';
+        renBtn.textContent = '✏️';
+        renBtn.title = 'Rename lecture';
+        renBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          openRenameModal(lec);
+        };
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'mini-icon del';
+        delBtn.textContent = '🗑️';
+        delBtn.title = 'Delete saved lecture';
+        delBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          deleteSavedLecture(lec.id, lec.title);
+        };
+
+        acts.append(renBtn, delBtn);
+        top.append(titleWrap, acts);
+
+        const meta = document.createElement('div');
+        meta.className = 'saved-meta';
+        const durTxt = lec.duration_sec ? `${Math.round(lec.duration_sec)}s` : 'Text';
+        const snrTxt = lec.snr_gain_db ? ` · SNR ${lec.snr_gain_db >= 0 ? '+' : ''}${lec.snr_gain_db} dB` : '';
+        meta.textContent = `${formatDateShort(lec.updated_at)} · ${durTxt}${snrTxt}`;
+
+        const prev = document.createElement('div');
+        prev.className = 'saved-preview';
+        prev.textContent = lec.preview || '(No text preview)';
+
+        item.append(top, meta, prev);
+        box.appendChild(item);
+      }
+    }
+
+    let searchDebounce = null;
+    $('saved-search').addEventListener('input', (e) => {
+      clearTimeout(searchDebounce);
+      const q = e.target.value.trim();
+      searchDebounce = setTimeout(async () => {
+        try {
+          const res = await authFetch(`/api/lectures?q=${encodeURIComponent(q)}`);
+          if (res.ok) {
+            const data = await res.json();
+            savedLectures = data.lectures || [];
+            renderSavedLectures();
+          }
+        } catch {}
+      }, 200);
+    });
+
+    async function openSavedLecture(lectureId) {
+      try {
+        const res = await authFetch(`/api/lectures/${encodeURIComponent(lectureId)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Could not load lecture');
+        const lec = data.lecture;
+
+        currentLectureId = lec.id;
+        currentJobId = lec.job_id || null;
+        allSegments = lec.segments || [];
+        customEditedText = lec.paragraph_text || '';
+        currentNotesText = lec.notes_text || '';
+        lastAnalytics = {
+          duration_sec: lec.duration_sec || 0,
+          snr_before_db: lec.snr_before_db || 0,
+          snr_after_db: lec.snr_after_db || 0,
+          snr_gain_db: lec.snr_gain_db || 0,
+        };
+
+        $('lecture-title').value = lec.title || '';
+        $('lecture-course').value = lec.course || '';
+        $('m-dur').textContent = lec.duration_sec ? `${lec.duration_sec}s` : '--';
+        $('m-snr-in').textContent = lec.snr_before_db ? `${lec.snr_before_db} dB` : '--';
+        $('m-snr-out').textContent = lec.snr_after_db ? `${lec.snr_after_db} dB` : '--';
+        $('m-snr-gain').textContent = lec.snr_gain_db ? `${lec.snr_gain_db >= 0 ? '+' : ''}${lec.snr_gain_db} dB` : '--';
+        $('m-time').textContent = 'Loaded';
+
+        if (lec.has_audio) {
+          $('audio-raw').src = lec.raw_audio_url;
+          $('audio-clean').src = lec.clean_audio_url;
+          $('dl-clean-wav').href = lec.clean_audio_url;
+          $('dl-clean-wav').style.display = 'inline-flex';
+        } else {
+          $('audio-raw').removeAttribute('src');
+          $('audio-clean').removeAttribute('src');
+          $('dl-clean-wav').style.display = 'none';
+        }
+
+        $('ai-output').textContent = currentNotesText ||
+          'No offline notes saved for this lecture yet. Click "🤖 Offline Notes" or "📋 Copy Study Prompt for ChatGPT / Gemini" above!';
+
+        updateSaveBarState(`✅ Loaded saved lecture "${lec.title}" — you can rename, edit text, or re-save anytime.`);
+        renderSavedLectures();
+        renderTranscript();
+        toast(`📖 Opened "${lec.title}"`);
+      } catch (err) {
+        toast('Error: ' + err.message);
+      }
+    }
+
+    async function saveCurrentLecture() {
+      const paraText = getEffectiveParagraphText();
+      if (!paraText && !allSegments.length) {
+        return toast('Nothing to save yet — record, upload, or type a lecture first!');
+      }
+
+      let title = $('lecture-title').value.trim();
+      if (!title) {
+        const nowStr = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        title = `Lecture Notes (${nowStr})`;
+        $('lecture-title').value = title;
+      }
+      const course = $('lecture-course').value.trim();
+      const selProf = userProfiles.find((p) => p.id === $('profile-select').value);
+
+      const btn = $('save-lecture-btn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Saving...';
+
+      try {
+        const res = await authFetch('/api/lectures', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            lecture_id: currentLectureId,
+            title,
+            course,
+            lecturer_name: selProf ? selProf.name : '',
+            duration_sec: lastAnalytics.duration_sec || 0,
+            snr_before_db: lastAnalytics.snr_before_db || 0,
+            snr_after_db: lastAnalytics.snr_after_db || 0,
+            snr_gain_db: lastAnalytics.snr_gain_db || 0,
+            job_id: currentJobId || '',
+            segments: allSegments,
+            paragraph_text: paraText,
+            notes_text: currentNotesText,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Save failed');
+
+        currentLectureId = data.lecture.id;
+        savedLectures = data.lectures || [];
+        renderSavedLectures();
+        updateSaveBarState(`💾 Saved as "${data.lecture.title}" (${formatDateShort(data.lecture.updated_at)})`);
+        toast(`💾 Saved "${data.lecture.title}" to your library!`);
+      } catch (err) {
+        toast('Save error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = currentLectureId ? '💾 Update / Rename' : '💾 Save Lecture';
+      }
+    }
+
+    $('save-lecture-btn').addEventListener('click', saveCurrentLecture);
+
+    function openRenameModal(lec) {
+      renameTargetId = lec.id;
+      $('rename-title-input').value = lec.title || '';
+      $('rename-course-input').value = lec.course || '';
+      $('rename-modal').classList.add('open');
+      setTimeout(() => $('rename-title-input').focus(), 60);
+    }
+
+    function closeRenameModal() {
+      $('rename-modal').classList.remove('open');
+      renameTargetId = null;
+    }
+
+    $('rename-modal-close').addEventListener('click', closeRenameModal);
+    $('rename-cancel-btn').addEventListener('click', closeRenameModal);
+    $('rename-modal').addEventListener('click', (e) => { if (e.target === $('rename-modal')) closeRenameModal(); });
+
+    $('rename-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!renameTargetId) return;
+      const newTitle = $('rename-title-input').value.trim();
+      const newCourse = $('rename-course-input').value.trim();
+      if (!newTitle) return toast('Please enter a lecture title.');
+
+      try {
+        const res = await authFetch(`/api/lectures/${encodeURIComponent(renameTargetId)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: newTitle, course: newCourse }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Rename failed');
+
+        savedLectures = data.lectures || [];
+        if (currentLectureId === renameTargetId) {
+          $('lecture-title').value = data.lecture.title;
+          $('lecture-course').value = data.lecture.course;
+          updateSaveBarState(`✏️ Renamed to "${data.lecture.title}"`);
+        }
+        renderSavedLectures();
+        closeRenameModal();
+        toast(`✏️ Renamed lecture to "${data.lecture.title}"`);
+      } catch (err) {
+        toast('Rename error: ' + err.message);
+      }
+    });
+
+    async function deleteSavedLecture(lectureId, title) {
+      if (!confirm(`Delete saved lecture "${title}"?`)) return;
+      try {
+        const res = await authFetch(`/api/lectures/${encodeURIComponent(lectureId)}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Delete failed');
+        savedLectures = data.lectures || [];
+        if (currentLectureId === lectureId) {
+          currentLectureId = null;
+          updateSaveBarState('Deleted from library — you can still re-save this text.');
+        }
+        renderSavedLectures();
+        toast(`🗑️ Deleted "${title}"`);
+      } catch (err) {
+        toast('Delete error: ' + err.message);
+      }
+    }
+
+    function resetWorkspace(showToastMsg = true) {
+      currentLectureId = null;
+      currentJobId = null;
+      allSegments = [];
+      customEditedText = null;
+      currentNotesText = '';
+      lastAnalytics = { duration_sec: 0, snr_before_db: 0, snr_after_db: 0, snr_gain_db: 0 };
+      $('lecture-title').value = '';
+      $('lecture-course').value = '';
+      $('m-dur').textContent = '--';
+      $('m-snr-in').textContent = '--';
+      $('m-snr-out').textContent = '--';
+      $('m-snr-gain').textContent = '--';
+      $('m-time').textContent = '--';
+      $('audio-raw').removeAttribute('src');
+      $('audio-clean').removeAttribute('src');
+      $('dl-clean-wav').style.display = 'none';
+      $('ai-output').textContent = 'Your generated study notes, exam revision questions, or lecture Q&A will appear here.\nTip: Save your lecture with a custom name — any generated study notes are saved automatically alongside your transcript!';
+      $('transcript-list').innerHTML = `<div class="empty-state">
+        <strong>Ready to Clean &amp; Transcribe Your Lecture</strong>
+        Record from your mic, drop a lecture audio file, or open one of your <b>📚 Saved Lectures</b> on the left.
+      </div>`;
+      $('seg-count-tag').textContent = '0 segments';
+      setStudyButtonsEnabled(false);
+      updateSaveBarState('Fresh workspace — record or upload a new lecture, name it, and click Save Lecture.');
+      renderSavedLectures();
+      if (showToastMsg) toast('➕ Started a fresh blank lecture workspace.');
+    }
+
+    $('new-lecture-btn').addEventListener('click', () => resetWorkspace(true));
+
+    function updateSaveBarState(msg) {
+      $('save-status-text').textContent = msg;
+      $('save-lecture-btn').textContent = currentLectureId ? '💾 Update / Rename' : '💾 Save Lecture';
+      const hasContent = Boolean(allSegments.length || (customEditedText && customEditedText.trim()));
+      $('save-lecture-btn').disabled = !hasContent;
+      $('edited-badge').style.display = customEditedText !== null ? 'inline' : 'none';
+    }
+
+    // -------------------- SLIDERS & TABS --------------------
+    $('opt-denoise').addEventListener('input', (e) => {
+      $('denoise-lbl').textContent = parseFloat(e.target.value).toFixed(1) + '×';
+    });
+    $('sir-thresh').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      $('thresh-lbl').textContent = Math.round(val * 100) + '%';
+      renderTranscript();
+    });
+    $('search-input').addEventListener('input', renderTranscript);
+    $('only-sir-toggle').addEventListener('change', renderTranscript);
+
+    function setTranscriptTab(mode) {
+      transcriptViewMode = mode;
+      $('tab-paragraph').classList.toggle('active', mode === 'paragraph');
+      $('tab-edit').classList.toggle('active', mode === 'edit');
+      $('tab-timestamps').classList.toggle('active', mode === 'timestamps');
+      renderTranscript();
+    }
+    $('tab-paragraph').addEventListener('click', () => setTranscriptTab('paragraph'));
+    $('tab-edit').addEventListener('click', () => setTranscriptTab('edit'));
+    $('tab-timestamps').addEventListener('click', () => setTranscriptTab('timestamps'));
+
+    // -------------------- PER-USER VOICEPRINT PROFILES --------------------
+    function updateProfileUI(profiles, selectIdOrName) {
+      userProfiles = profiles || [];
+      const sel = $('profile-select');
+      const prevId = sel.value;
+      sel.innerHTML = '<option value="">All Speakers (No Voice Filter)</option>';
+
+      let matchedProfile = null;
+      for (const p of userProfiles) {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `🎯 ${p.name} (${p.duration_sec}s)`;
+        if (selectIdOrName && (p.id === selectIdOrName || p.name === selectIdOrName)) {
+          opt.selected = true;
+          matchedProfile = p;
+        } else if (!selectIdOrName && prevId && p.id === prevId) {
+          opt.selected = true;
+          matchedProfile = p;
+        }
+        sel.appendChild(opt);
+      }
+      updateSirPill(matchedProfile);
+    }
+
+    function updateSirPill(prof) {
+      const pill = $('sir-pill');
+      if (prof) {
+        pill.textContent = `🎯 Sir Locked: ${prof.name}`;
+        pill.classList.add('active');
+      } else {
+        pill.textContent = '🎯 Sir Lock: Off';
+        pill.classList.remove('active');
+      }
+    }
+
+    $('profile-select').addEventListener('change', (e) => {
+      const id = e.target.value;
+      const prof = userProfiles.find((p) => p.id === id) || null;
+      updateSirPill(prof);
+      if (prof) toast(`🎯 Locked lecturer voice: ${prof.name}`);
+      else toast('Voice filter disabled (All speakers)');
+    });
+
+    $('delete-profile-btn').addEventListener('click', async () => {
+      const id = $('profile-select').value;
+      if (!id) return toast('Select a saved lecturer profile first.');
+      const res = await authFetch(`/api/voice/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const data = await res.json();
+      updateProfileUI(data.profiles || [], null);
+      toast('Deleted voiceprint profile.');
+    });
+
+    // Enroll 5s Sir Voice Sample via Mic
+    $('enroll-rec-btn').addEventListener('click', async () => {
+      const btn = $('enroll-rec-btn');
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mr = new MediaRecorder(stream);
+        const chunks = [];
+        mr.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+        mr.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const blob = new Blob(chunks, { type: 'audio/webm' });
+          await uploadEnrollSample(blob, 'sir_sample.webm');
+          btn.disabled = false;
+          btn.textContent = '🎙️ Record 5s Sample';
+        };
+        mr.start();
+        btn.disabled = true;
+        let left = 5;
+        btn.textContent = `🔴 Recording (${left}s)...`;
+        const iv = setInterval(() => {
+          left--;
+          if (left > 0) btn.textContent = `🔴 Recording (${left}s)...`;
+          else {
+            clearInterval(iv);
+            mr.stop();
+          }
+        }, 1000);
+      } catch (err) {
+        toast('Microphone permission denied: ' + err.message);
+      }
+    });
+
+    $('enroll-upload-btn').addEventListener('click', () => $('enroll-file').click());
+    $('enroll-file').addEventListener('change', async (e) => {
+      const f = e.target.files[0];
+      if (f) await uploadEnrollSample(f, f.name);
+      e.target.value = '';
+    });
+
+    async function uploadEnrollSample(blob, filename) {
+      const fd = new FormData();
+      fd.append('name', $('sir-name').value.trim() || 'Lecturer (Sir)');
+      fd.append('file', blob, filename);
+      try {
+        const res = await authFetch('/api/voice/enroll', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Enrollment failed');
+        updateProfileUI(data.profiles, data.profile.id);
+        toast(`🎯 Locked Sir's voiceprint: ${data.profile.name} (+${data.snr_gain_db} dB cleaned)`);
+      } catch (err) {
+        toast('Error: ' + err.message);
+      }
+    }
+
+    // -------------------- ANTI-ALIASED NATIVE-RATE WAV ENCODER --------------------
+    // Send lossless native-rate PCM WAV so server scipy.signal.resample_poly performs true
+    // Kaiser-windowed FIR anti-aliasing before 16 kHz decimation (ZERO consonant aliasing!)
+    function encodeWavNative(float32Chunks, srcRate) {
+      let totalLen = 0;
+      for (const c of float32Chunks) totalLen += c.length;
+      const pcm16 = new Int16Array(totalLen);
+      let off = 0;
+      for (const c of float32Chunks) {
+        for (let i = 0; i < c.length; i++) {
+          const s = Math.max(-1, Math.min(1, c[i] || 0));
+          pcm16[off++] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+        }
+      }
+
+      const buf = new ArrayBuffer(44 + pcm16.length * 2);
+      const v = new DataView(buf);
+      const writeStr = (pos, str) => { for (let i = 0; i < str.length; i++) v.setUint8(pos + i, str.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      v.setUint32(4, 36 + pcm16.length * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true);
+      v.setUint16(22, 1, true);
+      v.setUint32(24, Math.round(srcRate), true);
+      v.setUint32(28, Math.round(srcRate) * 2, true);
+      v.setUint16(32, 2, true);
+      v.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      v.setUint32(40, pcm16.length * 2, true);
+      new Int16Array(buf, 44).set(pcm16);
+      return { blob: new Blob([buf], { type: 'audio/wav' }), durationSec: totalLen / srcRate };
+    }
+
+    function enqueueLiveChunk(chunksCopy, offsetSec) {
+      const { blob, durationSec } = encodeWavNative(chunksCopy, inputSampleRate);
+      if (durationSec < 0.45) return;
+      const sid = liveSessionId;
+      const chunkNum = ++liveChunkCount;
+
+      streamQueue = streamQueue.then(async () => {
+        const fd = new FormData();
+        fd.append('file', blob, `chunk_${chunkNum}.wav`);
+        fd.append('session_id', sid);
+        fd.append('offset_sec', offsetSec.toFixed(2));
+        fd.append('start_seg_id', String(allSegments.length));
+        fd.append('model_size', $('opt-model').value);
+        fd.append('remove_mains_hum', $('opt-notch').checked);
+        fd.append('bandpass', $('opt-bandpass').checked);
+        fd.append('denoise_strength', $('opt-denoise').value);
+        fd.append('subject_keywords', $('opt-keywords').value.trim());
+        fd.append('profile_id', $('profile-select').value);
+        fd.append('sir_threshold', $('sir-thresh').value);
+
+        try {
+          $('live-stream-status').textContent = `⏳ Transcribing live chunk #${chunkNum}...`;
+          const res = await authFetch('/api/stream-chunk', { method: 'POST', body: fd });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Stream chunk failed');
+
+          if (data.analytics) {
+            const a = data.analytics;
+            $('m-snr-in').textContent = `${a.snr_before_db} dB`;
+            $('m-snr-out').textContent = `${a.snr_after_db} dB`;
+            $('m-snr-gain').textContent = `${a.snr_gain_db >= 0 ? '+' : ''}${a.snr_gain_db} dB`;
+            $('m-time').textContent = `${data.timing.dsp_ms}ms + ${data.timing.asr_sec}s`;
+          }
+          if (data.segments && data.segments.length) {
+            allSegments.push(...data.segments);
+            customEditedText = null;
+            renderTranscript();
+            updateSaveBarState('Live recording in progress — click 💾 Save Lecture when finished!');
+            const list = $('transcript-list');
+            list.scrollTop = list.scrollHeight;
+          }
+          $('live-stream-status').textContent = `⚡ Live Chunk #${chunkNum} ready in ${data.timing.total_sec}s (DSP ${data.timing.dsp_ms}ms + GPU ${data.timing.asr_sec}s)`;
+        } catch (err) {
+          $('live-stream-status').textContent = `⚠️ Chunk #${chunkNum}: ${err.message}`;
+        }
+      });
+    }
+
+    function startLiveCapture(stream) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      inputSampleRate = audioCtx.sampleRate || 48000;
+      const src = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+
+      scriptNode = audioCtx.createScriptProcessor(4096, 1, 1);
+      const minSamples = Math.floor(inputSampleRate * MIN_CHUNK_SEC);
+      const maxSamples = Math.floor(inputSampleRate * MAX_CHUNK_SEC);
+      scriptNode.onaudioprocess = (ev) => {
+        if (!isRecording) return;
+        const ch = ev.inputBuffer.getChannelData(0);
+        const copy = new Float32Array(ch.length);
+        let sumSq = 0;
+        for (let i = 0; i < ch.length; i++) {
+          const v = ch[i];
+          copy[i] = v;
+          sumSq += v * v;
+        }
+        const frameRms = Math.sqrt(sumSq / ch.length);
+        if (frameRms < PAUSE_RMS_THRESH) consecutiveQuietFrames++;
+        else consecutiveQuietFrames = 0;
+
+        pcmChunks.push(copy);
+        pcmSamplesCount += copy.length;
+
+        // Slice cleanly at a natural pause (>= 2 quiet frames ~170ms) after 7s, or hard ceiling at 14s
+        const hitNaturalPause = pcmSamplesCount >= minSamples && consecutiveQuietFrames >= 2;
+        const hitCeiling = pcmSamplesCount >= maxSamples;
+        if (hitNaturalPause || hitCeiling) {
+          const toSend = pcmChunks;
+          const off = liveOffsetSec;
+          liveOffsetSec += pcmSamplesCount / inputSampleRate;
+          pcmChunks = [];
+          pcmSamplesCount = 0;
+          consecutiveQuietFrames = 0;
+          enqueueLiveChunk(toSend, off);
+        }
+      };
+      src.connect(scriptNode);
+      scriptNode.connect(audioCtx.destination);
+
+      const canvas = $('live-fft');
+      const ctx = canvas.getContext('2d');
+      const bins = new Uint8Array(analyser.frequencyBinCount);
+
+      function draw() {
+        fftAnim = requestAnimationFrame(draw);
+        analyser.getByteFrequencyData(bins);
+        ctx.fillStyle = '#060b16';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const barCount = 48;
+        const w = canvas.width / barCount;
+        for (let i = 0; i < barCount; i++) {
+          const v = bins[i] / 255;
+          const h = Math.max(3, v * (canvas.height - 26));
+          const grad = ctx.createLinearGradient(0, canvas.height, 0, canvas.height - h);
+          grad.addColorStop(0, '#2563eb');
+          grad.addColorStop(0.6, '#22d3ee');
+          grad.addColorStop(1, '#f2c530');
+          ctx.fillStyle = grad;
+          ctx.fillRect(i * w + 1, canvas.height - h, w - 2.5, h);
+        }
+      }
+      draw();
+    }
+
+    function stopLiveCapture() {
+      if (fftAnim) cancelAnimationFrame(fftAnim);
+      if (scriptNode) { try { scriptNode.disconnect(); } catch {} scriptNode = null; }
+      if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+      $('fft-state').textContent = 'Live Session Complete ✓';
+    }
+
+    $('mic-rec-btn').addEventListener('click', async () => {
+      if (!isRecording) {
+        try {
+          recStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+          });
+          liveSessionId = 'live_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          liveOffsetSec = 0;
+          liveChunkCount = 0;
+          pcmChunks = [];
+          pcmSamplesCount = 0;
+          consecutiveQuietFrames = 0;
+          allSegments = [];
+          customEditedText = null;
+          currentJobId = null;
+          currentLectureId = null;
+          streamQueue = Promise.resolve();
+          $('transcript-list').innerHTML = '<div class="empty-state"><strong>🔴 Listening Live...</strong>Speak clearly — cleaned text will appear automatically every 8 seconds!</div>';
+          renderSavedLectures();
+
+          isRecording = true;
+          startLiveCapture(recStream);
+          recSeconds = 0;
+          $('rec-timer').textContent = '00:00';
+          $('m-dur').textContent = '0s';
+          $('fft-state').textContent = 'LIVE STREAMING';
+          $('mic-rec-btn').textContent = '⏹ Stop Live Lecture';
+          $('mic-rec-btn').classList.remove('btn-gold');
+          $('mic-rec-btn').classList.add('btn-danger');
+          recTimerInt = setInterval(() => {
+            recSeconds++;
+            const m = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+            const s = String(recSeconds % 60).padStart(2, '0');
+            $('rec-timer').textContent = `${m}:${s}`;
+            $('m-dur').textContent = `${recSeconds}s`;
+          }, 1000);
+        } catch (err) {
+          toast('Mic access failed: ' + err.message);
+        }
+      } else {
+        isRecording = false;
+        clearInterval(recTimerInt);
+        $('mic-rec-btn').textContent = '🔴 Start Live Lecture (Real-Time)';
+        $('mic-rec-btn').classList.remove('btn-danger');
+        $('mic-rec-btn').classList.add('btn-gold');
+
+        if (pcmSamplesCount > 0) {
+          enqueueLiveChunk(pcmChunks, liveOffsetSec);
+          pcmChunks = [];
+          pcmSamplesCount = 0;
+        }
+        if (recStream) recStream.getTracks().forEach((t) => t.stop());
+        stopLiveCapture();
+
+        $('live-stream-status').textContent = '⏳ Finalizing audio players (0s wait)...';
+        await streamQueue;
+        try {
+          const res = await authFetch('/api/stream-finalize', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ session_id: liveSessionId }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            currentJobId = data.job_id;
+            const a = data.analytics;
+            lastAnalytics = a;
+            $('m-dur').textContent = `${a.duration_sec}s`;
+            $('m-snr-in').textContent = `${a.snr_before_db} dB`;
+            $('m-snr-out').textContent = `${a.snr_after_db} dB`;
+            $('m-snr-gain').textContent = `${a.snr_gain_db >= 0 ? '+' : ''}${a.snr_gain_db} dB`;
+            drawOverlayChart('wave-canvas', a.waveform_before, a.waveform_after, '#fb7185', '#22d3ee', 'wave');
+            drawOverlayChart('spec-canvas', a.spectrum_before, a.spectrum_after, '#fb7185', '#34d399', 'spec');
+            $('audio-raw').src = data.raw_audio_url;
+            $('audio-clean').src = data.clean_audio_url;
+            const dl = $('dl-clean-wav');
+            dl.href = data.clean_audio_url;
+            dl.style.display = 'inline-flex';
+            renderTranscript();
+            updateSaveBarState('Ready to save! Enter your custom lecture name above and click 💾 Save Lecture.');
+            $('live-stream-status').textContent = `✅ Done! Full ${a.duration_sec}s lecture ready instantly (SNR ${a.snr_gain_db >= 0 ? '+' : ''}${a.snr_gain_db} dB).`;
+            toast(`✅ Live lecture finalized! Name & save it to your library.`);
+          }
+        } catch {
+          $('live-stream-status').textContent = 'Done.';
+        }
+      }
+    });
+
+    // -------------------- FILE UPLOAD / DROPZONE --------------------
+    const dz = $('dropzone');
+    dz.addEventListener('click', () => $('lecture-file').click());
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.style.borderColor = 'var(--cyan)'; });
+    dz.addEventListener('dragleave', () => { dz.style.borderColor = ''; });
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dz.style.borderColor = '';
+      const f = e.dataTransfer.files[0];
+      if (f) selectLectureFile(f);
+    });
+    $('lecture-file').addEventListener('change', (e) => {
+      if (e.target.files[0]) selectLectureFile(e.target.files[0]);
+    });
+
+    function selectLectureFile(file) {
+      selectedBlob = file;
+      selectedFilename = file.name;
+      $('file-label').textContent = `✅ Selected: ${file.name} (${(file.size / 1048576).toFixed(2)} MB)`;
+      $('process-btn').disabled = false;
+      if (!$('lecture-title').value.trim()) {
+        $('lecture-title').value = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+      }
+    }
+
+    function drawOverlayChart(canvasId, beforeArr, afterArr, colorA, colorB, mode = 'bars') {
+      const c = $(canvasId);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#060b16';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      const n = Math.min(beforeArr.length, afterArr.length);
+      if (!n) return;
+
+      if (mode === 'wave') {
+        const mid = c.height / 2;
+        const step = c.width / n;
+        for (let i = 0; i < n; i++) {
+          const h1 = Math.max(1, beforeArr[i] * (mid - 4));
+          ctx.fillStyle = 'rgba(251, 113, 133, 0.42)';
+          ctx.fillRect(i * step, mid - h1, Math.max(1, step - 0.5), h1 * 2);
+
+          const h2 = Math.max(1, afterArr[i] * (mid - 4));
+          ctx.fillStyle = colorB;
+          ctx.fillRect(i * step, mid - h2, Math.max(1, step - 0.5), h2 * 2);
+        }
+      } else {
+        const plotLine = (arr, color, fill) => {
+          ctx.beginPath();
+          for (let i = 0; i < n; i++) {
+            const x = (i / (n - 1)) * c.width;
+            const y = c.height - 6 - arr[i] * (c.height - 14);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.lineTo(c.width, c.height);
+          ctx.lineTo(0, c.height);
+          ctx.closePath();
+          ctx.fillStyle = fill;
+          ctx.fill();
+        };
+        plotLine(beforeArr, colorA, 'rgba(251, 113, 133, 0.14)');
+        plotLine(afterArr, colorB, 'rgba(52, 211, 153, 0.16)');
+      }
+    }
+
+    $('process-btn').addEventListener('click', async () => {
+      if (!selectedBlob) return;
+      const btn = $('process-btn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Cleaning DSP Noise & Transcribing on RTX 2050...';
+
+      const fd = new FormData();
+      fd.append('file', selectedBlob, selectedFilename);
+      fd.append('model_size', $('opt-model').value);
+      fd.append('remove_mains_hum', $('opt-notch').checked);
+      fd.append('bandpass', $('opt-bandpass').checked);
+      fd.append('denoise_strength', $('opt-denoise').value);
+      fd.append('subject_keywords', $('opt-keywords').value.trim());
+      fd.append('profile_id', $('profile-select').value);
+      fd.append('sir_threshold', $('sir-thresh').value);
+
+      try {
+        const res = await authFetch('/api/process-lecture', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Processing failed');
+
+        currentJobId = data.job_id;
+        currentLectureId = null;
+        allSegments = data.segments || [];
+        customEditedText = null;
+        lastAnalytics = data.analytics;
+
+        const a = data.analytics;
+        $('m-dur').textContent = `${a.duration_sec}s`;
+        $('m-snr-in').textContent = `${a.snr_before_db} dB`;
+        $('m-snr-out').textContent = `${a.snr_after_db} dB`;
+        $('m-snr-gain').textContent = `${a.snr_gain_db >= 0 ? '+' : ''}${a.snr_gain_db} dB`;
+        $('m-time').textContent = `${data.timing.dsp_ms}ms + ${data.timing.asr_sec}s`;
+        $('gpu-text').textContent = `Whisper: ${data.whisper.active_model} · ${data.whisper.device}`;
+
+        drawOverlayChart('wave-canvas', a.waveform_before, a.waveform_after, '#fb7185', '#22d3ee', 'wave');
+        drawOverlayChart('spec-canvas', a.spectrum_before, a.spectrum_after, '#fb7185', '#34d399', 'spec');
+
+        $('audio-raw').src = data.raw_audio_url;
+        $('audio-clean').src = data.clean_audio_url;
+        const dl = $('dl-clean-wav');
+        dl.href = data.clean_audio_url;
+        dl.style.display = 'inline-flex';
+
+        renderTranscript();
+        renderSavedLectures();
+        updateSaveBarState('Processed! Name this lecture above and click 💾 Save Lecture to keep it.');
+        toast(`Done in ${data.timing.total_sec}s! SNR improved by ${a.snr_gain_db >= 0 ? '+' : ''}${a.snr_gain_db} dB.`);
+      } catch (err) {
+        toast('Error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '⚡ Clean Noise & Transcribe Lecture';
+      }
+    });
+
+    // -------------------- TRANSCRIPT RENDERING (PARAGRAPH / EDIT / TIMESTAMPS) --------------------
+    function getFilteredSegments() {
+      const thresh = parseFloat($('sir-thresh').value);
+      const onlySir = $('only-sir-toggle').checked;
+      const q = $('search-input').value.trim().toLowerCase();
+
+      return allSegments.filter((seg) => {
+        if (q && !seg.text.toLowerCase().includes(q)) return false;
+        if (onlySir && seg.sir_similarity !== null && seg.sir_similarity !== undefined) {
+          return seg.sir_similarity >= thresh;
+        }
+        return true;
+      });
+    }
+
+    function cleanSentenceForProse(raw, isContinuation = false) {
+      let s = (raw || '').trim();
+      s = s.replace(/^\.{2,}\s*/, '').replace(/\s+/g, ' ');
+      s = s.replace(/[,;:]\s*\.+$/g, '.');
+      if (!s) return '';
+      if (!isContinuation) {
+        s = s.charAt(0).toUpperCase() + s.slice(1);
+      }
+      return s;
+    }
+
+    function buildParagraphGroups(segs) {
+      const groups = [];
+      let current = [];
+      let wordCount = 0;
+      let prevEndedSentence = true;
+
+      for (const seg of segs) {
+        const raw = (seg.text || '').trim();
+        if (!raw) continue;
+        const startsLower = /^[a-z]/.test(raw);
+        const isCont = !prevEndedSentence && startsLower;
+        const cleaned = cleanSentenceForProse(raw, isCont);
+        if (!cleaned) continue;
+
+        current.push({ seg, text: cleaned });
+        wordCount += cleaned.split(/\s+/).length;
+        const endsSent = /[.!?]$/.test(cleaned);
+        prevEndedSentence = endsSent;
+
+        // Break into a fresh paragraph ONLY after a completed sentence (~55 words)
+        if (endsSent && (wordCount >= 55 || current.length >= 5)) {
+          groups.push(current);
+          current = [];
+          wordCount = 0;
+        }
+      }
+      if (current.length) {
+        const last = current[current.length - 1];
+        if (!/[.!?]$/.test(last.text)) last.text = last.text.replace(/,\s*$/, '') + '.';
+        groups.push(current);
+      }
+      return groups;
+    }
+
+    function getAutoParagraphText() {
+      const groups = buildParagraphGroups(getFilteredSegments());
+      return groups.map((g) => g.map((item) => item.text).join(' ')).join('\n\n');
+    }
+
+    function getEffectiveParagraphText() {
+      if (customEditedText !== null && customEditedText.trim()) return customEditedText.trim();
+      return getAutoParagraphText();
+    }
+
+    function renderTranscript() {
+      const list = $('transcript-list');
+      const hasAnyContent = allSegments.length > 0 || (customEditedText !== null && customEditedText.trim().length > 0);
+
+      if (!hasAnyContent && transcriptViewMode !== 'edit') {
+        $('seg-count-tag').textContent = '0 segments';
+        setStudyButtonsEnabled(false);
+        return;
+      }
+
+      if (transcriptViewMode === 'edit') {
+        list.innerHTML = '';
+        const ta = document.createElement('textarea');
+        ta.id = 'custom-text-editor';
+        ta.className = 'edit-textarea';
+        ta.placeholder = 'Fix any speech-to-text words or type/paste your lecture paragraphs here, then click 💾 Save Lecture...';
+        ta.value = customEditedText !== null ? customEditedText : getAutoParagraphText();
+        ta.addEventListener('input', (e) => {
+          customEditedText = e.target.value;
+          setStudyButtonsEnabled(customEditedText.trim().length > 0);
+          updateSaveBarState('✏️ Unsaved edits — click 💾 Save Lecture to store your corrected text.');
+        });
+        list.appendChild(ta);
+
+        if (allSegments.length && customEditedText !== null) {
+          const resetRow = document.createElement('div');
+          resetRow.style.cssText = 'display:flex;justify-content:flex-end;margin-top:6px;';
+          const rBtn = document.createElement('button');
+          rBtn.className = 'btn btn-sm';
+          rBtn.textContent = '↺ Reset to Auto Transcript';
+          rBtn.onclick = () => {
+            customEditedText = null;
+            renderTranscript();
+            updateSaveBarState('Restored auto-generated paragraphs from segments.');
+          };
+          resetRow.appendChild(rBtn);
+          list.appendChild(resetRow);
+        }
+        setStudyButtonsEnabled(ta.value.trim().length > 0);
+        return;
+      }
+
+      const thresh = parseFloat($('sir-thresh').value);
+      const onlySir = $('only-sir-toggle').checked;
+      const q = $('search-input').value.trim().toLowerCase();
+
+      const visibleSegs = [];
+      for (const seg of allSegments) {
+        if (q && !seg.text.toLowerCase().includes(q)) continue;
+        const hasSim = seg.sir_similarity !== null && seg.sir_similarity !== undefined;
+        const isSir = !hasSim || seg.sir_similarity >= thresh;
+        if (onlySir && !isSir) continue;
+        visibleSegs.push({ seg, hasSim, isSir });
+      }
+
+      list.innerHTML = '';
+      const visibleCount = visibleSegs.length;
+      $('seg-count-tag').textContent = allSegments.length
+        ? `${visibleCount} / ${allSegments.length} segments`
+        : 'Custom Notes';
+      setStudyButtonsEnabled(visibleCount > 0 || (customEditedText && customEditedText.trim().length > 0));
+      $('save-lecture-btn').disabled = !(visibleCount > 0 || allSegments.length > 0 || (customEditedText && customEditedText.trim().length > 0));
+
+      // If user saved/edited custom text (or opened a text-only lecture) and is in Paragraph View
+      if (transcriptViewMode === 'paragraph' && customEditedText !== null && customEditedText.trim()) {
+        const sheet = document.createElement('div');
+        sheet.className = 'paragraph-sheet';
+        const paras = customEditedText.trim().split(/\n\s*\n/);
+        for (const pt of paras) {
+          if (q && !pt.toLowerCase().includes(q)) continue;
+          const p = document.createElement('p');
+          p.textContent = pt.trim();
+          sheet.appendChild(p);
+        }
+        const hint = document.createElement('div');
+        hint.className = 'para-hint';
+        hint.innerHTML = '<span>✏️ Showing your saved / edited lecture paragraphs.</span><span>Click <b>✏️ Edit Text</b> to make more edits, or <b>🕒 Timestamped</b> for audio timestamps.</span>';
+        sheet.appendChild(hint);
+        list.appendChild(sheet);
+        return;
+      }
+
+      if (!visibleCount) {
+        const sims = allSegments
+          .map((s) => s.sir_similarity)
+          .filter((v) => v !== null && v !== undefined);
+        const maxSim = sims.length ? Math.round(Math.max(...sims) * 100) : null;
+        const threshPct = Math.round(thresh * 100);
+        list.innerHTML = maxSim !== null
+          ? `<div class="empty-state"><strong>🛡️ No Speech Matched Locked Speaker!</strong>Filtered out all <b>${allSegments.length}</b> segment(s) from other speaker(s). Highest voice match was <b>${maxSim}%</b> (below your <b>${threshPct}%</b> threshold). Uncheck "Show Only Sir’s Voice" to inspect rejected segments.</div>`
+          : '<div class="empty-state"><strong>No matching segments</strong>Try clearing your search filter or adjusting the threshold slider.</div>';
+        return;
+      }
+
+      if (transcriptViewMode === 'paragraph') {
+        const sheet = document.createElement('div');
+        sheet.className = 'paragraph-sheet';
+        const groups = buildParagraphGroups(visibleSegs.map((x) => x.seg));
+
+        for (const group of groups) {
+          const p = document.createElement('p');
+          group.forEach((item, idx) => {
+            const span = document.createElement('span');
+            span.className = 'para-sentence';
+            span.textContent = item.text + (idx < group.length - 1 ? ' ' : '');
+            const simTxt = item.seg.sir_similarity != null ? ` · Match ${Math.round(item.seg.sir_similarity * 100)}%` : '';
+            span.title = `[${item.seg.timestamp}${simTxt}] Click to play this moment in cleaned audio`;
+            span.onclick = () => {
+              const player = $('audio-clean');
+              player.currentTime = item.seg.start;
+              player.play().catch(() => {});
+            };
+            p.appendChild(span);
+          });
+          sheet.appendChild(p);
+        }
+
+        const hint = document.createElement('div');
+        hint.className = 'para-hint';
+        hint.innerHTML = '<span>💡 Click any sentence to jump straight to that moment in cleaned audio.</span><span>Click <b>✏️ Edit Text</b> to fix any words &amp; save with your custom name!</span>';
+        sheet.appendChild(hint);
+        list.appendChild(sheet);
+        return;
+      }
+
+      // Timestamped detailed view
+      for (const { seg, hasSim, isSir } of visibleSegs) {
+        const row = document.createElement('div');
+        row.className = 'seg-item' + (!isSir ? ' filtered-out' : '');
+
+        const tsBtn = document.createElement('button');
+        tsBtn.className = 'ts-btn';
+        tsBtn.textContent = seg.timestamp;
+        tsBtn.title = `Jump to ${seg.timestamp} in cleaned audio`;
+        tsBtn.onclick = () => {
+          const player = $('audio-clean');
+          player.currentTime = seg.start;
+          player.play().catch(() => {});
+        };
+
+        const textEl = document.createElement('div');
+        textEl.className = 'seg-text';
+        textEl.textContent = seg.text;
+
+        const right = document.createElement('div');
+        right.className = 'seg-right';
+
+        if (hasSim) {
+          const pct = Math.round(seg.sir_similarity * 100);
+          const badge = document.createElement('span');
+          badge.className = 'sim-badge ' + (isSir ? 'sir' : 'other');
+          badge.textContent = isSir ? `Sir ${pct}% ✓` : `Other ${pct}%`;
+          right.appendChild(badge);
+        }
+
+        if (currentJobId) {
+          const lockBtn = document.createElement('button');
+          lockBtn.className = 'lock-seg-btn';
+          lockBtn.textContent = '🎯 Lock as Sir';
+          lockBtn.title = 'Use this segment as Sir voiceprint and re-filter lecture';
+          lockBtn.onclick = () => enrollFromSegment(seg);
+          right.appendChild(lockBtn);
+        }
+
+        row.append(tsBtn, textEl, right);
+        list.appendChild(row);
+      }
+    }
+
+    async function enrollFromSegment(seg) {
+      if (!currentJobId) return;
+      try {
+        const res = await authFetch('/api/voice/enroll-segment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            job_id: currentJobId,
+            name: $('sir-name').value.trim() || 'Lecturer (Sir)',
+            start_sec: seg.start,
+            end_sec: seg.end,
+            threshold: parseFloat($('sir-thresh').value),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Could not lock segment');
+        allSegments = data.segments;
+        customEditedText = null;
+        updateProfileUI(data.profiles, data.profile.id);
+        renderTranscript();
+        toast(`🎯 Locked Sir's voice from [${seg.timestamp}] & re-filtered lecture!`);
+      } catch (err) {
+        toast('Error: ' + err.message);
+      }
+    }
+
+    function getCleanTranscriptText(asParagraphs = true) {
+      if (asParagraphs) return getEffectiveParagraphText();
+      return getFilteredSegments().map((s) => `[${s.timestamp}] ${s.text}`).join('\n');
+    }
+
+    function setStudyButtonsEnabled(on) {
+      ['polish-btn', 'copy-chatgpt-btn', 'copy-text-btn', 'export-txt-btn', 'export-md-btn', 'offline-notes-btn', 'offline-quiz-btn', 'ask-btn']
+        .forEach((id) => { $(id).disabled = !on; });
+      if (on) $('save-lecture-btn').disabled = false;
+    }
+
+    // 1-Click Offline AI Typo & Grammar Polish (RTX 2050 1.5B)
+    $('polish-btn').addEventListener('click', async () => {
+      const rawTxt = getEffectiveParagraphText();
+      if (!rawTxt) return toast('Transcribe or enter lecture text first!');
+      const btn = $('polish-btn');
+      const prevTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ Polishing on GPU...';
+      updateSaveBarState('✨ Running Offline 1.5B AI Proofreader on RTX 2050 (fixing typos & punctuation)...');
+
+      const selProf = userProfiles.find((p) => p.id === $('profile-select').value);
+      try {
+        const res = await authFetch('/api/study/polish', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            transcript: rawTxt,
+            subject_keywords: $('opt-keywords').value.trim(),
+            lecturer_name: selProf ? selProf.name : '',
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'AI Polish failed');
+
+        customEditedText = data.polished_text;
+        setTranscriptTab('paragraph');
+        updateSaveBarState('✨ AI Polished! Review your crystal-clear paragraphs and click 💾 Save Lecture.');
+        toast('✨ Fixed typos & polished grammar offline on RTX 2050!');
+      } catch (err) {
+        toast('Polish error: ' + err.message);
+        updateSaveBarState('Polish failed: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevTxt;
+      }
+    });
+
+    // -------------------- STUDY EXPORT & OFFLINE AI --------------------
+    $('copy-chatgpt-btn').addEventListener('click', async () => {
+      const transcript = getCleanTranscriptText(true);
+      if (!transcript) return;
+      const title = $('lecture-title').value.trim();
+      const course = $('lecture-course').value.trim();
+      const subj = course || title || $('opt-keywords').value.trim() || 'University Engineering';
+      const prompt =
+`You are an expert university engineering tutor. Below is a noise-filtered transcript of my ${subj} lecture (automatically filtered to keep only the lecturer's voice). Note that a few technical words may have minor speech-to-text typos from lecture hall acoustics — please infer and correct them naturally from engineering context.
+
+Please turn this lecture into crystal-clear, exam-ready study material:
+1. **Executive Summary** (3-5 bullet points)
+2. **Structured Detailed Notes** (organized by topic in clear flowing paragraphs)
+3. **Key Formulas & Definitions** (formatted cleanly in LaTeX)
+4. **5 Likely Exam Questions with Concise Model Answers**
+5. **Simple Real-World Analogy** for the hardest concept mentioned
+
+--- LECTURE TRANSCRIPT ---
+${transcript}`;
+      await navigator.clipboard.writeText(prompt);
+      toast('📋 Copied clean Study Prompt! Paste directly into ChatGPT or Gemini.');
+    });
+
+    $('copy-text-btn').addEventListener('click', async () => {
+      const txt = getCleanTranscriptText(transcriptViewMode !== 'timestamps');
+      if (!txt) return;
+      await navigator.clipboard.writeText(txt);
+      toast('📄 Copied clean lecture text!');
+    });
+
+    $('export-txt-btn').addEventListener('click', () => {
+      const txt = getCleanTranscriptText(transcriptViewMode !== 'timestamps');
+      if (!txt) return;
+      const title = $('lecture-title').value.trim() || 'NETH_Lecture';
+      const course = $('lecture-course').value.trim();
+      const header = `${title}${course ? ` (${course})` : ''}\n${'='.repeat(title.length)}\n\n`;
+      const blob = new Blob([header + txt], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${sanitizeFilename(title)}.txt`;
+      a.click();
+    });
+
+    $('export-md-btn').addEventListener('click', () => {
+      const txt = getCleanTranscriptText(true);
+      if (!txt) return;
+      const title = $('lecture-title').value.trim() || 'Lecture Notes';
+      const course = $('lecture-course').value.trim();
+      let md = `# ${title}\n\n`;
+      if (course) md += `**Course:** ${course}  \n`;
+      md += `**Saved:** ${new Date().toLocaleString()}  \n`;
+      if (lastAnalytics.snr_gain_db) md += `**DSP Noise Filter:** +${lastAnalytics.snr_gain_db} dB SNR gain  \n`;
+      md += `\n---\n\n## Cleaned Lecture Transcript\n\n${txt}\n`;
+      if (currentNotesText.trim()) {
+        md += `\n---\n\n## AI Study Notes\n\n${currentNotesText.trim()}\n`;
+      }
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${sanitizeFilename(title)}.md`;
+      a.click();
+    });
+
+    async function runOfflineAI(mode, question = '') {
+      const transcript = getCleanTranscriptText(true);
+      if (!transcript) return;
+      const out = $('ai-output');
+      out.textContent = '⏳ Running your offline local NETH.AI brain on RTX 2050...';
+      try {
+        const res = await authFetch('/api/study/ai', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ transcript, mode, question }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Offline AI failed');
+        currentNotesText = data.answer;
+        out.textContent = data.answer;
+        if (currentLectureId) {
+          // Auto-persist generated notes to currently open saved lecture
+          authFetch(`/api/lectures/${encodeURIComponent(currentLectureId)}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ notes_text: currentNotesText }),
+          }).catch(() => {});
+        }
+      } catch (err) {
+        out.textContent = 'Offline AI Error: ' + err.message;
+      }
+    }
+
+    $('offline-notes-btn').addEventListener('click', () => runOfflineAI('notes'));
+    $('offline-quiz-btn').addEventListener('click', () => runOfflineAI('quiz'));
+    $('ask-btn').addEventListener('click', () => {
+      const q = $('ask-input').value.trim();
+      if (!q) return toast('Type a question about the lecture first.');
+      runOfflineAI('ask', q);
+    });
+    $('ask-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !$('ask-btn').disabled) $('ask-btn').click();
+    });
+
+    // Start with branded splash initialization!
+    bootstrapAuth(true);
+  </script>
+</body>
+</html>
